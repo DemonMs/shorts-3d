@@ -11,6 +11,7 @@ npm run render:preview
 npm run render:demo
 npm run remotion:studio
 npm run remotion:render
+npm run validate:video -- output/xitos-3d-demo-puppeteer.mp4 --renderer=puppeteer-threejs-webgl
 ```
 
 The preview renders at reduced working resolution to `output/preview.mp4`.
@@ -27,3 +28,10 @@ deterministic fallback. Remotion remains available for Linux x64 runners.
 
 The demo speech uses local Brazilian Portuguese eSpeak output (temporary,
 not an approved voice recording); sentence-level files are cached by content.
+
+## Rendering environments
+
+- Android ARM64: tests and the deterministic Canvas renderer.
+- Ubuntu x64: Puppeteer/Three.js WebGL and Remotion browser rendering.
+- GitHub Actions: `.github/workflows/production-render.yml`, manually dispatched
+  or triggered for renderer, timeline, audio, and Remotion changes.

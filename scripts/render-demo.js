@@ -63,6 +63,7 @@ async function makeContactSheet() {
 }
 
 async function main() {
+  const start = performance.now();
   assertConfig();
   fs.mkdirSync(framesDir, { recursive: true });
   fs.mkdirSync(stillsDir, { recursive: true });
@@ -90,6 +91,9 @@ async function main() {
   const mixFile = path.join(root, 'public', 'audio', 'demo-mix.wav');
   const videoFile = path.join(outputDir, 'demo-video-only.mp4');
   const finalVideo = path.resolve(process.env.OUTPUT_PATH || demo.output || path.join(outputDir, 'xitos-3d-demo.mp4'));
+  if (fs.existsSync(finalVideo)) {
+    throw new Error(`Refusing to overwrite existing render output: ${finalVideo}`);
+  }
   await createTimelineMix(demo, root, mixFile);
 
   await run('ffmpeg', [
@@ -119,12 +123,20 @@ async function main() {
     '-movflags', '+faststart',
     finalVideo
   ], { timeout: 300000, maxBuffer: 2 * 1024 * 1024 });
+  if (!fs.existsSync(finalVideo) || fs.statSync(finalVideo).size === 0) {
+    throw new Error(`Canvas renderer did not produce a non-empty MP4: ${finalVideo}`);
+  }
 
   const visualQc = await makeContactSheet();
+  if (!fs.existsSync(visualQc.contactSheet) || fs.statSync(visualQc.contactSheet).size === 0) {
+    throw new Error(`Canvas contact sheet was not created: ${visualQc.contactSheet}`);
+  }
   const voiceStatus = demo.voice?.temporary
     ? 'Temporary offline speech generated with espeak; replace with approved recording by setting audioFile'
     : 'Configured narration audio';
-  console.log(JSON.stringify({
+  const elapsedMs = Math.round(performance.now() - start);
+  const report = {
+    renderer: 'canvas-deterministic-threejs-projection',
     output: finalVideo,
     durationSeconds: demo.duration,
     fps: demo.fps,
@@ -135,8 +147,13 @@ async function main() {
     visualQcFrames: visualQc.reports.length,
     narration: voiceStatus,
     narrationProvider: demo.voice?.provider || 'recorded audio',
-    soundEffects: demo.shots.flatMap(shot => shot.audioCues || []).length
-  }, null, 2));
+    soundEffects: demo.shots.flatMap(shot => shot.audioCues || []).length,
+    elapsedMs,
+    averageFps: Number((frameCount / (elapsedMs / 1000)).toFixed(2)),
+    memoryBytes: process.memoryUsage().rss
+  };
+  fs.writeFileSync(path.join(outputDir, 'canvas-render-report.json'), JSON.stringify(report, null, 2));
+  console.log(JSON.stringify(report, null, 2));
 }
 
 main().catch(error => {

@@ -9,10 +9,11 @@
     "render:preview": "RENDER_WIDTH=270 OUTPUT_PATH=output/preview.mp4 node scripts/render-demo.js",
     "render:browser": "node scripts/render-puppeteer.js",
     "render:still": "node scripts/render-still.js",
-    "validate": "node scripts/validate-output.js",
+    "validate": "node scripts/validate-output.js --renderer canvas",
+    "validate:video": "node scripts/validate-output.js",
     "serve": "node scripts/serve.js",
     "remotion:studio": "node scripts/prepare-audio.js && node node_modules/@remotion/cli/remotion-cli.js studio remotion/index.jsx",
-    "remotion:render": "node scripts/prepare-audio.js && node node_modules/@remotion/cli/remotion-cli.js render remotion/index.jsx Journey3D output/journey-preview.mp4"
+    "remotion:render": "node scripts/prepare-audio.js && node scripts/render-remotion.js"
   },
   "repository": {
     "type": "git",

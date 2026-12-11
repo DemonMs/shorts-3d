@@ -19,3 +19,6 @@ Install FFmpeg and FFprobe and verify:
 ffmpeg -version
 ffprobe -version
 ```
+
+Set `CHROME_BIN` to an executable Chrome/Chromium path on Ubuntu.
+Puppeteer also detects Chrome downloaded with `npx puppeteer browsers install chrome`.
