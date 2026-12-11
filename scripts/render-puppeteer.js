@@ -14,10 +14,15 @@ const outputDir = path.join(root, 'output');
 const framesDir = path.join(outputDir, 'frames', 'browser');
 const stillsDir = path.join(outputDir, 'stills');
 
-function findChrome() {
-  if (process.env.CHROME_BIN) return process.env.CHROME_BIN;
+async function findChrome() {
+  if (process.env.CHROME_BIN) {
+    if (!fs.existsSync(process.env.CHROME_BIN)) {
+      throw new Error(`CHROME_BIN does not exist: ${process.env.CHROME_BIN}`);
+    }
+    return process.env.CHROME_BIN;
+  }
   try {
-    const downloaded = puppeteer.executablePath();
+    const downloaded = await puppeteer.executablePath();
     if (downloaded && fs.existsSync(downloaded)) return downloaded;
   } catch {}
   for (const candidate of [
@@ -57,7 +62,7 @@ async function launchBrowser(chrome) {
 
 async function main() {
   const start = performance.now();
-  const chrome = findChrome();
+  const chrome = await findChrome();
   if (!chrome) {
     throw new Error(
       'Chrome/Chromium was not found. Set CHROME_BIN or install it with "npx puppeteer browsers install chrome". ' +
@@ -65,10 +70,17 @@ async function main() {
     );
   }
 
+  const finalVideo = path.join(outputDir, 'xitos-3d-demo-puppeteer.mp4');
+  if (fs.existsSync(finalVideo)) {
+    throw new Error(`Refusing to overwrite existing Puppeteer render: ${finalVideo}`);
+  }
   fs.mkdirSync(framesDir, { recursive: true });
   fs.mkdirSync(stillsDir, { recursive: true });
   for (const file of fs.readdirSync(framesDir)) {
     if (/^frame-\d{6}\.jpg$/.test(file)) fs.unlinkSync(path.join(framesDir, file));
+  }
+  for (const file of fs.readdirSync(stillsDir)) {
+    if (/^browser-qc-.*\.png$/.test(file)) fs.unlinkSync(path.join(stillsDir, file));
   }
 
   const app = express();
@@ -130,6 +142,13 @@ async function main() {
         quality: 82
       });
     }
+    const capturedFrames = fs.readdirSync(framesDir).filter(file => /^frame-\d{6}\.jpg$/.test(file)).length;
+    if (capturedFrames !== frameCount) {
+      throw new Error(`WebGL capture incomplete: expected ${frameCount} frames, got ${capturedFrames}`);
+    }
+    if (consoleErrors.length || pageErrors.length) {
+      throw new Error(`Browser errors during capture:\nconsole=${consoleErrors.join(' | ')}\npage=${pageErrors.join(' | ')}`);
+    }
 
     const videoOnly = path.join(outputDir, 'puppeteer-video-only.mp4');
     await run('ffmpeg', [
@@ -143,13 +162,15 @@ async function main() {
 
     const mixFile = path.join(root, 'public', 'audio', 'demo-mix.wav');
     await createTimelineMix(config, root, mixFile);
-    const finalVideo = path.join(outputDir, 'xitos-3d-demo-puppeteer.mp4');
     await run('ffmpeg', [
       '-y', '-i', videoOnly, '-i', mixFile,
       '-map', '0:v:0', '-map', '1:a:0',
       '-c:v', 'copy', '-c:a', 'aac', '-b:a', '192k',
       '-movflags', '+faststart', finalVideo
     ], { timeout: 300000, maxBuffer: 2 * 1024 * 1024 });
+    if (!fs.existsSync(finalVideo) || fs.statSync(finalVideo).size === 0) {
+      throw new Error(`Puppeteer render did not produce a non-empty MP4: ${finalVideo}`);
+    }
 
     const contactSheet = path.join(outputDir, 'browser-contact-sheet.jpg');
     await run('ffmpeg', [
@@ -157,6 +178,9 @@ async function main() {
       '-vf', 'scale=180:320,tile=6x10:padding=8:margin=8:color=0x17142f',
       '-frames:v', '1', contactSheet
     ], { timeout: 120000, maxBuffer: 1024 * 1024 });
+    if (!fs.existsSync(contactSheet) || fs.statSync(contactSheet).size === 0) {
+      throw new Error(`WebGL contact sheet was not created: ${contactSheet}`);
+    }
 
     const elapsedMs = Math.round(performance.now() - start);
     const report = {

@@ -220,8 +220,6 @@ function renderOut(t) {
 }
 
 window.renderOut = renderOut;
-window.rendererReady = true;
-window.rendererStatus.phase = 'ready';
 window.rendererStatus.frames = { duration: config.duration, fps: config.fps, count: Math.round(config.duration * config.fps) };
 window.addEventListener('resize', () => {
   renderer.setSize(window.innerWidth, window.innerHeight, false);
@@ -229,3 +227,5 @@ window.addEventListener('resize', () => {
   camera.updateProjectionMatrix();
 });
 renderOut(0);
+window.rendererReady = true;
+window.rendererStatus.phase = 'ready';

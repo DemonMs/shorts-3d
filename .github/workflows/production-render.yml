@@ -7,11 +7,10 @@ on:
       - '.github/workflows/**'
       - 'scripts/**'
       - 'src/**'
-      - 'src/browser/**'
-      - 'src/timeline/**'
-      - 'src/audio/**'
       - 'remotion/**'
       - 'public/render.html'
+      - 'public/audio/**'
+      - 'public/sfx/**'
       - 'package.json'
       - 'package-lock.json'
 
@@ -19,69 +18,232 @@ permissions:
   contents: read
 
 jobs:
-  production-render:
+  tests:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 22
           cache: npm
-      - name: Install Linux render dependencies
+      - run: npm ci
+      - run: npm test
+
+  canvas:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install Canvas renderer dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg espeak espeak-ng
+      - run: npm ci
+      - name: Prepare renderer logs and preserve committed baseline
+        run: |
+          mkdir -p output/logs
+          if [ -s output/xitos-3d-demo.mp4 ]; then
+            mv output/xitos-3d-demo.mp4 output/xitos-3d-demo-baseline.mp4
+          fi
+      - name: Render Canvas
+        run: |
+          if npm run render:demo > output/logs/canvas-render.log 2>&1; then
+            cat output/logs/canvas-render.log
+          else
+            result=$?
+            cat output/logs/canvas-render.log
+            exit "$result"
+          fi
+      - name: Validate Canvas MP4
+        run: |
+          if node scripts/validate-output.js --file=output/xitos-3d-demo.mp4 --renderer=canvas --duration=36 --report=output/canvas-validation.json > output/logs/canvas-validation.log 2>&1; then
+            cat output/logs/canvas-validation.log
+          else
+            result=$?
+            cat output/logs/canvas-validation.log
+            exit "$result"
+          fi
+      - name: Upload Canvas render and diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: renderer-canvas
+          if-no-files-found: warn
+          retention-days: 30
+          path: |
+            output/xitos-3d-demo.mp4
+            output/demo-contact-sheet.jpg
+            output/canvas-render-report.json
+            output/canvas-validation.json
+            output/stills/qc-*.png
+            output/logs/canvas-*.log
+
+  webgl:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install WebGL renderer dependencies
         run: |
           sudo apt-get update
           sudo apt-get install -y ffmpeg espeak espeak-ng \
             libnss3 libatk-bridge2.0-0 libdrm2 libgbm1 libxss1 libasound2t64 \
             libatk1.0-0 libcups2 libxkbcommon0 libxcomposite1 libxdamage1 \
             libxfixes3 libxrandr2
-      - name: Install npm dependencies
-        run: npm ci
+      - run: npm ci
       - name: Install Puppeteer Chrome
-        run: |
-          npx puppeteer browsers install chrome
-          printf 'CHROME_BIN=%s\n' "$(node -e "console.log(require('puppeteer').executablePath())")" >> "$GITHUB_ENV"
-      - name: Run tests
-        run: npm test
-      - name: Render Canvas demo
-        id: canvas
-        continue-on-error: true
-        run: npm run render:demo
-      - name: Validate Canvas MP4
-        continue-on-error: true
-        run: node scripts/validate-output.js --file=output/xitos-3d-demo.mp4 --renderer=canvas --duration=36 --report=output/canvas-validation.json
+        run: npx puppeteer browsers install chrome
+      - name: Prepare renderer logs
+        run: mkdir -p output/logs
       - name: Render Puppeteer WebGL
-        id: puppeteer
-        continue-on-error: true
-        run: npm run render:browser
+        run: |
+          if npm run render:browser > output/logs/puppeteer-render.log 2>&1; then
+            cat output/logs/puppeteer-render.log
+          else
+            result=$?
+            cat output/logs/puppeteer-render.log
+            exit "$result"
+          fi
       - name: Validate Puppeteer MP4
-        continue-on-error: true
-        run: node scripts/validate-output.js --file=output/xitos-3d-demo-puppeteer.mp4 --renderer=puppeteer-threejs-webgl --duration=36 --report=output/puppeteer-validation.json
+        run: |
+          if node scripts/validate-output.js --file=output/xitos-3d-demo-puppeteer.mp4 --renderer=puppeteer-webgl --duration=36 --report=output/puppeteer-validation.json > output/logs/puppeteer-validation.log 2>&1; then
+            cat output/logs/puppeteer-validation.log
+          else
+            result=$?
+            cat output/logs/puppeteer-validation.log
+            exit "$result"
+          fi
+      - name: Upload WebGL render and diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: renderer-puppeteer-webgl
+          if-no-files-found: warn
+          retention-days: 30
+          path: |
+            output/xitos-3d-demo-puppeteer.mp4
+            output/browser-contact-sheet.jpg
+            output/puppeteer-render-report.json
+            output/puppeteer-validation.json
+            output/stills/browser-qc-*.png
+            output/logs/puppeteer-*.log
+
+  remotion:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install Remotion renderer dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg espeak espeak-ng \
+            libnss3 libatk-bridge2.0-0 libdrm2 libgbm1 libxss1 libasound2t64 \
+            libatk1.0-0 libcups2 libxkbcommon0 libxcomposite1 libxdamage1 \
+            libxfixes3 libxrandr2
+      - run: npm ci
+      - name: Install Puppeteer Chrome
+        run: npx puppeteer browsers install chrome
+      - name: Prepare renderer logs
+        run: mkdir -p output/logs
       - name: Render Remotion Journey
-        id: remotion
-        continue-on-error: true
-        run: npm run remotion:render
+        run: |
+          if npm run remotion:render > output/logs/remotion-render.log 2>&1; then
+            cat output/logs/remotion-render.log
+          else
+            result=$?
+            cat output/logs/remotion-render.log
+            exit "$result"
+          fi
       - name: Validate Remotion MP4
+        run: |
+          if node scripts/validate-output.js --file=output/journey-preview.mp4 --renderer=remotion --duration=36 --report=output/remotion-validation.json > output/logs/remotion-validation.log 2>&1; then
+            cat output/logs/remotion-validation.log
+          else
+            result=$?
+            cat output/logs/remotion-validation.log
+            exit "$result"
+          fi
+      - name: Upload Remotion render and diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: renderer-remotion
+          if-no-files-found: warn
+          retention-days: 30
+          path: |
+            output/journey-preview.mp4
+            output/remotion-contact-sheet.jpg
+            output/remotion-render-report.json
+            output/remotion-validation.json
+            output/frames/remotion/frame-*.jpg
+            output/logs/remotion-*.log
+
+  final-artifact-gate:
+    if: always()
+    needs: [tests, canvas, webgl, remotion]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Prepare output directory
+        run: mkdir -p output/logs
+      - name: Download Canvas artifact
+        if: always()
         continue-on-error: true
-        run: node scripts/validate-output.js --file=output/journey-preview.mp4 --renderer=remotion-threejs --duration=36 --report=output/remotion-validation.json
-      - name: Generate renderer comparison report
+        uses: actions/download-artifact@v4
+        with:
+          name: renderer-canvas
+          path: output
+      - name: Download Puppeteer WebGL artifact
         if: always()
-        run: node scripts/compare-renderers.js
-      - name: Require all browser and Canvas outputs
+        continue-on-error: true
+        uses: actions/download-artifact@v4
+        with:
+          name: renderer-puppeteer-webgl
+          path: output
+      - name: Download Remotion artifact
         if: always()
+        continue-on-error: true
+        uses: actions/download-artifact@v4
+        with:
+          name: renderer-remotion
+          path: output
+      - name: Validate every artifact and generate comparison
+        id: final_validation
+        if: always()
+        continue-on-error: true
+        env:
+          CANVAS_JOB_RESULT: ${{ needs.canvas.result }}
+          WEBGL_JOB_RESULT: ${{ needs.webgl.result }}
+          REMOTION_JOB_RESULT: ${{ needs.remotion.result }}
         run: |
-          test -s output/xitos-3d-demo.mp4
-          test -s output/xitos-3d-demo-puppeteer.mp4
-          test -s output/journey-preview.mp4
-          test -s output/demo-contact-sheet.jpg
-          test -s output/browser-contact-sheet.jpg
-          test -s output/remotion-contact-sheet.jpg
-      - name: Preserve render inventory
+          if node scripts/final-artifact-gate.js > output/logs/final-artifact-gate.log 2>&1; then
+            cat output/logs/final-artifact-gate.log
+          else
+            result=$?
+            cat output/logs/final-artifact-gate.log
+            exit "$result"
+          fi
+      - name: Write complete inventory after all render stages
         if: always()
-        run: |
-          mkdir -p output/logs
-          find output -maxdepth 2 -type f -printf '%p %s bytes\n' > output/logs/render-inventory.txt
-      - name: Upload render artifacts
+        run: node scripts/write-render-inventory.js
+      - name: Upload combined outputs and diagnostics
         if: always()
         uses: actions/upload-artifact@v4
         with:
@@ -89,7 +251,19 @@ jobs:
           if-no-files-found: warn
           retention-days: 30
           path: |
-            output/**/*.mp4
-            output/**/*.jpg
-            output/**/*report*.json
+            output/*.mp4
+            output/*.jpg
+            output/*report*.json
+            output/*validation*.json
+            output/stills/browser-qc-*.png
+            output/stills/qc-*.png
+            output/frames/remotion/frame-*.jpg
             output/logs/**
+      - name: Require all renderer outputs and validations
+        if: always()
+        env:
+          TESTS_JOB_RESULT: ${{ needs.tests.result }}
+          CANVAS_JOB_RESULT: ${{ needs.canvas.result }}
+          WEBGL_JOB_RESULT: ${{ needs.webgl.result }}
+          REMOTION_JOB_RESULT: ${{ needs.remotion.result }}
+        run: node scripts/require-final-success.js

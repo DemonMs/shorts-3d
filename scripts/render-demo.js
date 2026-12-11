@@ -91,6 +91,9 @@ async function main() {
   const mixFile = path.join(root, 'public', 'audio', 'demo-mix.wav');
   const videoFile = path.join(outputDir, 'demo-video-only.mp4');
   const finalVideo = path.resolve(process.env.OUTPUT_PATH || demo.output || path.join(outputDir, 'xitos-3d-demo.mp4'));
+  if (fs.existsSync(finalVideo)) {
+    throw new Error(`Refusing to overwrite existing render output: ${finalVideo}`);
+  }
   await createTimelineMix(demo, root, mixFile);
 
   await run('ffmpeg', [
@@ -120,8 +123,14 @@ async function main() {
     '-movflags', '+faststart',
     finalVideo
   ], { timeout: 300000, maxBuffer: 2 * 1024 * 1024 });
+  if (!fs.existsSync(finalVideo) || fs.statSync(finalVideo).size === 0) {
+    throw new Error(`Canvas renderer did not produce a non-empty MP4: ${finalVideo}`);
+  }
 
   const visualQc = await makeContactSheet();
+  if (!fs.existsSync(visualQc.contactSheet) || fs.statSync(visualQc.contactSheet).size === 0) {
+    throw new Error(`Canvas contact sheet was not created: ${visualQc.contactSheet}`);
+  }
   const voiceStatus = demo.voice?.temporary
     ? 'Temporary offline speech generated with espeak; replace with approved recording by setting audioFile'
     : 'Configured narration audio';
