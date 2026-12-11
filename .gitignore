@@ -8,6 +8,7 @@ output/*.wav
 output/frames/
 output/stills/
 output/remotion-check/
+output/remotion-check-mission02/
 public/audio/cache/
 public/audio/demo-mix.wav
 public/audio/demo-temp-voice.aac
