@@ -1,0 +1,135 @@
+{
+  "title": "Crie Reels em 3D",
+  "width": 1080,
+  "height": 1920,
+  "fps": 30,
+  "duration": 36,
+  "visualPreset": "low-poly-game",
+  "captions": true,
+  "finalMessage": "JORNADA CONCLUÍDA",
+  "stations": [
+    {"x":-4.2,"z":0.5,"color":"#ffb545","label":"1  IDEA","object":"idea-cube"},
+    {"x":-1.4,"z":-0.8,"color":"#4fd1c5","label":"2  SCRIPT","object":"script-sphere"},
+    {"x":1.4,"z":0.2,"color":"#9b72f5","label":"3  3D","object":"journey-orb"},
+    {"x":4.2,"z":-0.7,"color":"#ff6b9d","label":"4  EXPORT","object":"export-card"}
+  ],
+  "characterPath": [
+    {"at":0,"station":"idea-cube"},
+    {"at":8,"station":"idea-cube"},
+    {"at":11.2,"station":"script-sphere"},
+    {"at":12.2,"station":"journey-orb"},
+    {"at":25.8,"station":"export-card"}
+  ],
+  "voice": {
+    "provider": "espeak",
+    "language": "pt-br",
+    "approved": false,
+    "temporary": true
+  },
+  "sentences": [
+    {
+      "id": "idea",
+      "text": "Comece com uma ideia.",
+      "speaker": "Narrador",
+      "start": 0.4,
+      "end": 4.5,
+      "audioFile": null,
+      "words": [
+        {"text":"Comece","start":0.4,"end":1.1},
+        {"text":"com","start":1.1,"end":1.5},
+        {"text":"uma","start":1.5,"end":1.9},
+        {"text":"ideia","start":1.9,"end":2.8,"cues":[{"type":"object-pop","target":"idea-cube"}]}
+      ],
+      "scene": "idea"
+    },
+    {
+      "id": "journey",
+      "text": "Transforme o roteiro em movimento.",
+      "speaker": "Narrador",
+      "start": 9,
+      "end": 14.8,
+      "audioFile": null,
+      "words": [
+        {"text":"Transforme","start":9,"end":10.1},
+        {"text":"o","start":10.1,"end":10.3},
+        {"text":"roteiro","start":10.3,"end":11.4,"cues":[{"type":"object-pop","target":"script-sphere"}]},
+        {"text":"em","start":11.4,"end":11.8},
+        {"text":"movimento","start":11.8,"end":13,"cues":[{"type":"object-pop","target":"journey-orb"},{"type":"camera-orbit","target":"character"}]}
+      ],
+      "scene": "journey"
+    },
+    {
+      "id": "result",
+      "text": "Exporte uma jornada visual concluída.",
+      "speaker": "Narrador",
+      "start": 19,
+      "end": 24.7,
+      "audioFile": null,
+      "words": [
+        {"text":"Exporte","start":19,"end":20},
+        {"text":"uma","start":20,"end":20.4},
+        {"text":"jornada","start":20.4,"end":21.3},
+        {"text":"visual","start":21.3,"end":22.2},
+        {"text":"concluída","start":22.2,"end":23.5,"cues":[{"type":"object-pop","target":"export-card"}]}
+      ],
+      "scene": "result"
+    }
+  ],
+  "shots": [
+    {
+      "id":"idea",
+      "start":0,
+      "end":8,
+      "caption":"CRIE UM REEL EM 3D",
+      "camera":{"start":[-4.2,5.5,12],"end":[-2.6,5.2,12.5]},
+      "cameraTarget":[-3.4,1.1,0],
+      "trackCharacter":true,
+      "characterPose":"idle",
+      "visibleObjects":["idea-cube"],
+      "events":[],
+      "effects":[{"at":1.9,"type":"sparkle"}],
+      "audioCues":[{"sentence":"idea","word":"ideia","sound":"pop"}]
+    },
+    {
+      "id":"journey",
+      "start":8,
+      "end":18,
+      "caption":"TRANSFORME O ROTEIRO",
+      "camera":{"start":[-1.6,5.2,16],"end":[1.7,6,18]},
+      "cameraTarget":[0,1.2,0],
+      "trackCharacter":true,
+      "characterPose":"walk",
+      "visibleObjects":["idea-cube","script-sphere"],
+      "events":[],
+      "effects":[{"at":13,"type":"sparkle"}],
+      "audioCues":[{"at":9,"sound":"footstep"},{"at":10,"sound":"footstep"},{"sentence":"journey","word":"roteiro","sound":"pop"},{"sentence":"journey","word":"movimento","sound":"pop"}]
+    },
+    {
+      "id":"result",
+      "start":18,
+      "end":26,
+      "caption":"EXPORTE O RESULTADO",
+      "camera":{"start":[1.7,6,18],"end":[0,8,20]},
+      "cameraTarget":[0,1.4,0],
+      "trackCharacter":true,
+      "characterPose":"walk",
+      "visibleObjects":["idea-cube","script-sphere","export-card"],
+      "events":[],
+      "effects":[{"at":23,"type":"sparkle"}],
+      "audioCues":[{"at":19,"sound":"footstep"},{"at":21,"sound":"footstep"},{"sentence":"result","word":"concluída","sound":"pop"}]
+    },
+    {
+      "id":"overview",
+      "start":26,
+      "end":36,
+      "caption":"PARABÉNS!",
+      "camera":{"start":[0,8,18],"end":[0,12,25]},
+      "cameraTarget":[0,0.6,0],
+      "characterPose":"celebrate",
+      "visibleObjects":["idea-cube","script-sphere","export-card"],
+      "events":[{"at":29,"type":"victory-burst","target":"journey"},{"at":30,"type":"final-title","target":"PARABÉNS!"}],
+      "effects":[{"at":29,"type":"confetti"}],
+      "audioCues":[{"at":29,"sound":"victory"}]
+    }
+  ]
+}

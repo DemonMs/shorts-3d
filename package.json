@@ -1,0 +1,43 @@
+{
+  "name": "shorts-3d",
+  "version": "1.0.0",
+  "description": "Deterministic procedural 3D engine for vertical short-form video",
+  "main": "src/core/renderOut.js",
+  "scripts": {
+    "test": "node --test tests/*.test.js",
+    "render:demo": "node scripts/render-demo.js",
+    "render:preview": "RENDER_WIDTH=270 OUTPUT_PATH=output/preview.mp4 node scripts/render-demo.js",
+    "render:browser": "node scripts/render-puppeteer.js",
+    "render:still": "node scripts/render-still.js",
+    "validate": "node scripts/validate-output.js",
+    "serve": "node scripts/serve.js",
+    "remotion:studio": "node scripts/prepare-audio.js && node node_modules/@remotion/cli/remotion-cli.js studio remotion/index.jsx",
+    "remotion:render": "node scripts/prepare-audio.js && node node_modules/@remotion/cli/remotion-cli.js render remotion/index.jsx Journey3D output/journey-preview.mp4"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/DemonMs/shorts-3d.git"
+  },
+  "keywords": [],
+  "type": "commonjs",
+  "bugs": {
+    "url": "https://github.com/DemonMs/shorts-3d/issues"
+  },
+  "homepage": "https://github.com/DemonMs/shorts-3d#readme",
+  "dependencies": {
+    "@napi-rs/canvas": "^1.2.1",
+    "@remotion/cli": "^4.0.549",
+    "@remotion/three": "^4.0.549",
+    "express": "^5.3.0",
+    "pngjs": "^7.0.0",
+    "puppeteer": "^26.1.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "remotion": "^4.0.549",
+    "three": "^0.187.0"
+  },
+  "allowScripts": {
+    "puppeteer@26.1.0": true,
+    "esbuild@0.28.1": true
+  }
+}
