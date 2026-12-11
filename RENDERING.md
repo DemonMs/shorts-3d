@@ -6,6 +6,7 @@
 npm run render:preview
 npm run render:demo
 npm run validate
+npm run validate:video -- output/journey-preview.mp4 --renderer=remotion-threejs
 ```
 
 The preview uses a reduced working resolution and writes
@@ -52,3 +53,6 @@ resolution, frame rate, audio codec, integrated loudness, and true peak.
 - 30 FPS
 - H.264
 - AAC
+
+The arbitrary-file validator accepts `--file`, `--duration`, `--fps`,
+`--renderer`, `--width`, `--height`, `--no-audio`, and `--report=...`.

@@ -6,6 +6,7 @@ const demo = require('../src/timeline/demo.json');
 const { validateVideoConfig } = require('../src/videos');
 const { validateWordTimings, captionAtTime } = require('../src/overlay/captions');
 const { getCharacterPathPosition } = require('../src/characters/path');
+const { prerecordedProvider, registerAudioProvider } = require('../src/audio/providers');
 
 test('timestamp helpers are deterministic', () => {
   assert.equal(deterministicRandom(42), deterministicRandom(42));
@@ -34,6 +35,13 @@ test('character path follows configured station arrival times', () => {
   const midpoint = getCharacterPathPosition(demo, 9.6);
   assert.ok(Math.abs(midpoint.x - (demo.stations[0].x + demo.stations[1].x) / 2) < 1e-8);
   assert.equal(midpoint.segment, 1);
+});
+
+test('prerecorded audio provider rejects missing approved files', async () => {
+  await assert.rejects(
+    prerecordedProvider({ id: 'approved', audioFile: 'public/audio/does-not-exist.wav' }, {}, process.cwd()),
+    /Approved prerecorded audio missing/
+  );
 });
 
 test('renderOut(t) is deterministic and exposes shot metadata', () => {

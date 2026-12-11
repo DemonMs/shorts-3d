@@ -1,0 +1,95 @@
+name: Production render validation
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - '.github/workflows/**'
+      - 'scripts/**'
+      - 'src/**'
+      - 'src/browser/**'
+      - 'src/timeline/**'
+      - 'src/audio/**'
+      - 'remotion/**'
+      - 'public/render.html'
+      - 'package.json'
+      - 'package-lock.json'
+
+permissions:
+  contents: read
+
+jobs:
+  production-render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install Linux render dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg espeak espeak-ng \
+            libnss3 libatk-bridge2.0-0 libdrm2 libgbm1 libxss1 libasound2t64 \
+            libatk1.0-0 libcups2 libxkbcommon0 libxcomposite1 libxdamage1 \
+            libxfixes3 libxrandr2
+      - name: Install npm dependencies
+        run: npm ci
+      - name: Install Puppeteer Chrome
+        run: |
+          npx puppeteer browsers install chrome
+          printf 'CHROME_BIN=%s\n' "$(node -e "console.log(require('puppeteer').executablePath())")" >> "$GITHUB_ENV"
+      - name: Run tests
+        run: npm test
+      - name: Render Canvas demo
+        id: canvas
+        continue-on-error: true
+        run: npm run render:demo
+      - name: Validate Canvas MP4
+        continue-on-error: true
+        run: node scripts/validate-output.js --file=output/xitos-3d-demo.mp4 --renderer=canvas --duration=36 --report=output/canvas-validation.json
+      - name: Render Puppeteer WebGL
+        id: puppeteer
+        continue-on-error: true
+        run: npm run render:browser
+      - name: Validate Puppeteer MP4
+        continue-on-error: true
+        run: node scripts/validate-output.js --file=output/xitos-3d-demo-puppeteer.mp4 --renderer=puppeteer-threejs-webgl --duration=36 --report=output/puppeteer-validation.json
+      - name: Render Remotion Journey
+        id: remotion
+        continue-on-error: true
+        run: npm run remotion:render
+      - name: Validate Remotion MP4
+        continue-on-error: true
+        run: node scripts/validate-output.js --file=output/journey-preview.mp4 --renderer=remotion-threejs --duration=36 --report=output/remotion-validation.json
+      - name: Generate renderer comparison report
+        if: always()
+        run: node scripts/compare-renderers.js
+      - name: Require all browser and Canvas outputs
+        if: always()
+        run: |
+          test -s output/xitos-3d-demo.mp4
+          test -s output/xitos-3d-demo-puppeteer.mp4
+          test -s output/journey-preview.mp4
+          test -s output/demo-contact-sheet.jpg
+          test -s output/browser-contact-sheet.jpg
+          test -s output/remotion-contact-sheet.jpg
+      - name: Preserve render inventory
+        if: always()
+        run: |
+          mkdir -p output/logs
+          find output -maxdepth 2 -type f -printf '%p %s bytes\n' > output/logs/render-inventory.txt
+      - name: Upload render artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: shorts-3d-production-renders
+          if-no-files-found: warn
+          retention-days: 30
+          path: |
+            output/**/*.mp4
+            output/**/*.jpg
+            output/**/*report*.json
+            output/logs/**

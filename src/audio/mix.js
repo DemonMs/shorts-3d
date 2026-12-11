@@ -4,6 +4,7 @@ const crypto = require('node:crypto');
 const { execFile } = require('node:child_process');
 const { promisify } = require('node:util');
 const { resolveWordCue } = require('../timeline/cues');
+const { synthesizeSentenceAudio } = require('./providers');
 
 const run = promisify(execFile);
 
@@ -20,25 +21,7 @@ async function synthesizeSentence(sentence, options, root) {
     if (!fs.existsSync(approvedPath)) throw new Error(`Approved audio missing: ${sentence.audioFile}`);
     return approvedPath;
   }
-  const provider = options.provider || 'espeak';
-  if (provider !== 'espeak') {
-    throw new Error(`TTS provider "${provider}" is not installed; use approved audio or configure espeak`);
-  }
-  const voice = options.language || 'pt-br';
-  const file = cachePath(root, 'audio', `${provider}:${voice}:${sentence.text}`, 'wav');
-  if (fs.existsSync(file)) return file;
-  let lastError;
-  for (let attempt = 0; attempt < 3; attempt += 1) {
-    try {
-      await run('espeak', ['-v', voice, '-s', '150', '-w', file, sentence.text], { timeout: 30000 });
-      if (fs.existsSync(file) && fs.statSync(file).size > 44) return file;
-      throw new Error('TTS output is empty');
-    } catch (error) {
-      lastError = error;
-      await new Promise(resolve => setTimeout(resolve, 150 * (attempt + 1)));
-    }
-  }
-  throw new Error(`TTS failed after 3 attempts: ${lastError.message}`);
+  return synthesizeSentenceAudio(sentence, options, root);
 }
 
 async function createSoundEffect(type, root) {

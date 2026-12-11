@@ -5,7 +5,22 @@ const host = document.querySelector('#frame');
 const title = document.querySelector('#title');
 const caption = document.querySelector('#caption');
 const stationLabels = document.querySelector('#stations');
-const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false, preserveDrawingBuffer: true });
+let renderer;
+try {
+  renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false, preserveDrawingBuffer: true });
+  const gl = renderer.getContext();
+  window.rendererStatus.webgl = {
+    available: Boolean(gl),
+    version: gl?.getParameter(gl.VERSION) || null,
+    vendor: gl?.getParameter(gl.VENDOR) || null,
+    renderer: gl?.getParameter(gl.RENDERER) || null
+  };
+} catch (error) {
+  window.rendererStatus.phase = 'failed';
+  window.rendererStatus.error = error.message;
+  window.rendererStatus.webgl = { available: false };
+  throw error;
+}
 renderer.setPixelRatio(1);
 renderer.setSize(window.innerWidth, window.innerHeight, false);
 renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -206,6 +221,8 @@ function renderOut(t) {
 
 window.renderOut = renderOut;
 window.rendererReady = true;
+window.rendererStatus.phase = 'ready';
+window.rendererStatus.frames = { duration: config.duration, fps: config.fps, count: Math.round(config.duration * config.fps) };
 window.addEventListener('resize', () => {
   renderer.setSize(window.innerWidth, window.innerHeight, false);
   camera.aspect = window.innerWidth / window.innerHeight;

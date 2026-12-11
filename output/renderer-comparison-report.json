@@ -1,0 +1,83 @@
+{
+  "generatedAt": "2026-12-11T22:28:04.237Z",
+  "matchingTimestamps": [
+    {
+      "timestamp": 0.15,
+      "shot": "idea",
+      "note": "shot opening"
+    },
+    {
+      "timestamp": 4,
+      "shot": "idea",
+      "note": "shot midpoint"
+    },
+    {
+      "timestamp": 7.85,
+      "shot": "idea",
+      "note": "shot closing"
+    },
+    {
+      "timestamp": 8.15,
+      "shot": "journey",
+      "note": "shot opening"
+    },
+    {
+      "timestamp": 13,
+      "shot": "journey",
+      "note": "shot midpoint"
+    },
+    {
+      "timestamp": 17.85,
+      "shot": "journey",
+      "note": "shot closing"
+    },
+    {
+      "timestamp": 18.15,
+      "shot": "result",
+      "note": "shot opening"
+    },
+    {
+      "timestamp": 22,
+      "shot": "result",
+      "note": "shot midpoint"
+    },
+    {
+      "timestamp": 25.85,
+      "shot": "result",
+      "note": "shot closing"
+    },
+    {
+      "timestamp": 26.15,
+      "shot": "overview",
+      "note": "shot opening"
+    },
+    {
+      "timestamp": 31,
+      "shot": "overview",
+      "note": "shot midpoint"
+    },
+    {
+      "timestamp": 35.85,
+      "shot": "overview",
+      "note": "shot closing"
+    }
+  ],
+  "contactSheets": {
+    "canvas": "/data/data/com.termux/files/home/shorts/output/demo-contact-sheet.jpg"
+  },
+  "shotIdentifiers": [
+    "idea",
+    "journey",
+    "result",
+    "overview"
+  ],
+  "visualDefects": [],
+  "inspectionChecklist": [
+    "Character remains visible across all shot transitions",
+    "Every station remains visible in the final overview",
+    "Objects pop at matching word cues",
+    "Captions remain within the lower safe area",
+    "Camera does not clip the character or station geometry",
+    "The final frame shows PARABÉNS! and JORNADA CONCLUÍDA"
+  ]
+}

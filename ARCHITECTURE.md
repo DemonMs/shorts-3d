@@ -14,3 +14,10 @@
 - `src/videos`: compositions.
 - `remotion`: Journey 3D React composition.
 - `scripts`: rendering and quality automation.
+- `.github/workflows/production-render.yml`: Ubuntu x64 browser validation.
+
+Renderer boundaries:
+
+- Android ARM64: Canvas and tests only.
+- Ubuntu x64: Puppeteer/WebGL and Remotion.
+- GitHub Actions: independent Canvas, Puppeteer, and Remotion stages.

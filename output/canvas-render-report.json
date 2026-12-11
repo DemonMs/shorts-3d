@@ -1,0 +1,22 @@
+{
+  "renderer": "canvas-deterministic-threejs-projection",
+  "output": "/data/data/com.termux/files/home/shorts/output/xitos-3d-demo-mission02.mp4",
+  "durationSeconds": 36,
+  "fps": 30,
+  "resolution": "1080x1920",
+  "frames": 1080,
+  "shots": [
+    "idea",
+    "journey",
+    "result",
+    "overview"
+  ],
+  "contactSheet": "/data/data/com.termux/files/home/shorts/output/demo-contact-sheet.jpg",
+  "visualQcFrames": 32,
+  "narration": "Temporary offline speech generated with espeak; replace with approved recording by setting audioFile",
+  "narrationProvider": "espeak",
+  "soundEffects": 9,
+  "elapsedMs": 195340,
+  "averageFps": 5.53,
+  "memoryBytes": 50294784
+}

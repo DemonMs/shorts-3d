@@ -63,6 +63,7 @@ async function makeContactSheet() {
 }
 
 async function main() {
+  const start = performance.now();
   assertConfig();
   fs.mkdirSync(framesDir, { recursive: true });
   fs.mkdirSync(stillsDir, { recursive: true });
@@ -124,7 +125,9 @@ async function main() {
   const voiceStatus = demo.voice?.temporary
     ? 'Temporary offline speech generated with espeak; replace with approved recording by setting audioFile'
     : 'Configured narration audio';
-  console.log(JSON.stringify({
+  const elapsedMs = Math.round(performance.now() - start);
+  const report = {
+    renderer: 'canvas-deterministic-threejs-projection',
     output: finalVideo,
     durationSeconds: demo.duration,
     fps: demo.fps,
@@ -135,8 +138,13 @@ async function main() {
     visualQcFrames: visualQc.reports.length,
     narration: voiceStatus,
     narrationProvider: demo.voice?.provider || 'recorded audio',
-    soundEffects: demo.shots.flatMap(shot => shot.audioCues || []).length
-  }, null, 2));
+    soundEffects: demo.shots.flatMap(shot => shot.audioCues || []).length,
+    elapsedMs,
+    averageFps: Number((frameCount / (elapsedMs / 1000)).toFixed(2)),
+    memoryBytes: process.memoryUsage().rss
+  };
+  fs.writeFileSync(path.join(outputDir, 'canvas-render-report.json'), JSON.stringify(report, null, 2));
+  console.log(JSON.stringify(report, null, 2));
 }
 
 main().catch(error => {

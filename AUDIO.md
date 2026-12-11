@@ -19,3 +19,9 @@ Set `voice.provider` and `voice.language` in the video configuration. The
 implemented local TTS provider is `espeak`; cloud TTS providers are extension
 points and are not configured in this repository. A cue can use
 `{"sentence":"journey","word":"roteiro","sound":"pop"}`.
+
+For approved sentence recordings, set `audioFile` on each sentence and leave
+`voice.approved` as `true`. The engine resolves approved files directly and
+never invokes TTS or overwrites the recording. New providers can be registered
+through `src/audio/providers.js` with `registerAudioProvider(name, provider)`;
+providers receive `(sentence, voiceOptions, repositoryRoot)`.
